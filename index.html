@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PRIME KINO — Монголын Шилдэг Кино Платформ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .glass { background: rgba(15, 15, 18, 0.85); backdrop-filter: blur(14px); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ДЭЭД ЦЭС -->
+  <header class="sticky top-0 z-40 glass border-b border-zinc-800/80">
+    <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 cursor-pointer" onclick="switchView('viewer')">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-red-600 flex items-center justify-center font-black text-black text-sm">P</div>
+        <span class="font-extrabold tracking-wider text-base sm:text-lg">PRIME <span class="text-amber-400">KINO</span></span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnViewer" onclick="switchView('viewer')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-400 text-black transition">
+          Кино үзэх
+        </button>
+        <button id="btnAdmin" onclick="openAdminGate()" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">
+          Админ
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ҮЗЭГЧИЙН ХЭСЭГ -->
+  <main id="viewerSection" class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-6">
+    <!-- Хайлт & Төлбөр шалгах код -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <input id="searchInput" oninput="renderMovies()" type="text" placeholder="Киноны нэрээр хайх..."
+        class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-sm focus:outline-none focus:border-amber-400" />
+      <div class="flex gap-2">
+        <input id="checkCodeInput" type="text" placeholder="Төлбөрийн код (жишээ: PK-1234)"
+          class="flex-1 px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-sm uppercase focus:outline-none focus:border-amber-400" />
+        <button onclick="checkPaymentCode()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs sm:text-sm shrink-0">
+          Эрх шалгах
+        </button>
+      </div>
+    </div>
+
+    <!-- Нээгдсэн кинонуудын тэмдэглэл -->
+    <div id="unlockedBanner" class="hidden p-3 rounded-xl bg-emerald-950/60 border border-emerald-700/60 text-emerald-200 text-xs sm:text-sm flex items-center justify-between">
+      <span id="unlockedText"></span>
+      <button onclick="clearUnlocked()" class="underline text-emerald-300 ml-2">Цэвэрлэх</button>
+    </div>
+
+    <!-- Онцлох кино -->
+    <div id="featuredBox" class="hidden relative rounded-2xl overflow-hidden border border-zinc-800 bg-zinc-900">
+      <img id="featuredImg" src="" alt="" class="w-full h-56 sm:h-80 object-cover opacity-55" />
+      <div class="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent flex flex-col justify-end p-5 sm:p-8">
+        <span class="inline-block w-fit px-2.5 py-0.5 rounded bg-amber-400 text-black font-extrabold text-[11px] mb-2">ОНЦЛОХ КИНО</span>
+        <h1 id="featuredTitle" class="text-xl sm:text-3xl font-black mb-1"></h1>
+        <p id="featuredDesc" class="text-xs sm:text-sm text-zinc-300 line-clamp-2 max-w-2xl mb-4"></p>
+        <div>
+          <button id="featuredBtn" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs sm:text-sm">
+            Үзэх / Төлбөр төлөх
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Киноны жагсаалт -->
+    <div>
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base sm:text-lg font-bold">Бүх кинонууд</h2>
+        <span id="movieCount" class="text-xs text-zinc-400"></span>
+      </div>
+      <div id="moviesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5"></div>
+      <div id="emptyMovies" class="hidden text-center py-12 text-zinc-400 text-sm">
+        Одоогоор кино нэмэгдээгүй байна. Админ хэсгээс кино нэмээрэй.
+      </div>
+    </div>
+  </main>
+
+  <!-- АДМИН ХЭСЭГ -->
+  <main id="adminSection" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-zinc-900 border border-zinc-800 p-4 rounded-2xl">
+      <div>
+        <h2 class="text-base sm:text-lg font-extrabold text-amber-400">АДМИН УДИРДЛАГЫН САМБАР</h2>
+        <p class="text-xs text-zinc-400">Голомт банк: 4705108695 — Б.Батбилэг</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="loadAllAdminData()" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold">Шинэчлэх</button>
+        <button onclick="logoutAdmin()" class="px-3 py-1.5 rounded-lg bg-red-600/20 text-red-300 border border-red-700/50 text-xs font-semibold">Гарах</button>
+      </div>
+    </div>
+
+    <!-- Орлого & Төлбөрийн баталгаажуулалт -->
+    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-sm sm:text-base text-emerald-400">1. Төлбөрийн хүсэлтүүд (Гүйлгээний утга шалгах)</h3>
+        <span id="totalRevenue" class="text-xs sm:text-sm font-extrabold text-emerald-400">Нийт орлого: 0₮</span>
+      </div>
+      <div id="paymentsList" class="space-y-2.5 text-xs sm:text-sm"></div>
+    </section>
+
+    <!-- Шинэ кино нэмэх -->
+    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+      <h3 class="font-bold text-sm sm:text-base text-amber-400">2. Шинэ кино нэмэх</h3>
+      <form onsubmit="addMovie(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <input id="mTitle" required type="text" placeholder="Киноны нэр *"
+          class="px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:outline-none focus:border-amber-400" />
+        <input id="mPrice" required type="number" min="0" value="3000" placeholder="Үнэ (₮) *"
+          class="px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:outline-none focus:border-amber-400" />
+        <input id="mPoster" type="url" placeholder="Постер зургийн линк (https://...)"
+          class="px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:outline-none focus:border-amber-400" />
+        <input id="mVideo" required type="url" placeholder="Видеоны линк (.mp4 эсвэл embed) *"
+          class="px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:outline-none focus:border-amber-400" />
+        <textarea id="mDesc" rows="2" placeholder="Киноны товч тайлбар..."
+          class="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:outline-none focus:border-amber-400"></textarea>
+        <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-3">
+          <label class="flex items-center gap-2 text-xs sm:text-sm cursor-pointer">
+            <input id="mFeatured" type="checkbox" class="w-4 h-4 accent-amber-400" />
+            Нүүр хэсэгт онцлох кино болгох
+          </label>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs sm:text-sm">
+            + Кино хадгалах
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Оруулсан кинонуудыг удирдах -->
+    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+      <h3 class="font-bold text-sm sm:text-base">3. Оруулсан кинонууд</h3>
+      <div id="adminMoviesList" class="space-y-2 text-xs sm:text-sm"></div>
+    </section>
+  </main>
+
+  <!-- АДМИН НУУЦ ҮГ ОРУУЛАХ ЦОНХ -->
+  <div id="pinModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-sm w-full p-5 space-y-4">
+      <h3 class="font-extrabold text-base text-amber-400">Админ нэвтрэлт</h3>
+      <p class="text-xs text-zinc-400">Зөвхөн систем эзэмшигчийн нууц үгээр нэвтэрнэ.</p>
+      <input id="pinInput" type="password" placeholder="Нууц үгээ бичнэ үү"
+        class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-sm focus:outline-none focus:border-amber-400" />
+      <p id="pinError" class="hidden text-xs text-red-400">Нууц үг буруу байна!</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closePinModal()" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-semibold">Болих</button>
+        <button onclick="verifyPin()" class="px-4 py-2 rounded-xl bg-amber-400 text-black font-bold text-xs">Нэвтрэх</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ТӨЛБӨР ТӨЛӨХ ЦОНХ -->
+  <div id="payModal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-md w-full p-5 space-y-4 my-auto">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-400/20 text-amber-300">ТӨЛБӨРТЭЙ ҮЗВЭР</span>
+          <h3 id="payMovieTitle" class="font-extrabold text-lg mt-1"></h3>
+        </div>
+        <button onclick="closePayModal()" class="text-zinc-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1.5 text-xs sm:text-sm">
+        <div class="flex justify-between"><span class="text-zinc-400">Үзэх үнэ:</span><span id="payAmountText" class="font-extrabold text-amber-400"></span></div>
+        <div class="flex justify-between"><span class="text-zinc-400">Банк:</span><span class="font-semibold">Голомт банк</span></div>
+        <div class="flex justify-between items-center">
+          <span class="text-zinc-400">Дансны дугаар:</span>
+          <span class="font-mono font-bold text-white">4705108695</span>
+        </div>
+        <div class="flex justify-between"><span class="text-zinc-400">Хүлээн авагч:</span><span class="font-semibold">Б.Батбилэг</span></div>
+      </div>
+
+      <div id="payStep1" class="space-y-3">
+        <input id="viewerPhone" type="tel" placeholder="Таны утасны дугаар (жишээ: 99112233)"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-sm focus:outline-none focus:border-amber-400" />
+        <button onclick="createPaymentRequest()" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-sm">
+          Гүйлгээний код авах
+        </button>
+      </div>
+
+      <div id="payStep2" class="hidden space-y-3">
+        <div class="p-3.5 rounded-xl bg-amber-950/40 border border-amber-500/50 text-center space-y-1">
+          <p class="text-xs text-zinc-300">Шилжүүлгийн <b class="text-white">Гүйлгээний утга</b> дээр заавал бичнэ:</p>
+          <p id="generatedCode" class="text-2xl font-black tracking-widest text-amber-400 select-all"></p>
+        </div>
+        <p class="text-xs text-zinc-400 leading-relaxed">
+          1. Дээрх <b>4705108695 (Голомт банк, Б.Батбилэг)</b> данс руу үнийн дүнг шилжүүлнэ.<br/>
+          2. Гүйлгээний утга дээр кодоо бичнэ.<br/>
+          3. Админ баталгаажуулсны дараа дээд талын <b>«Эрх шалгах»</b> хэсэгт энэ кодоо хийж киногоо нээнэ.
+        </p>
+        <button onclick="closePayModal()" class="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold text-xs sm:text-sm">
+          Ойлголоо, хаах
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- КИНО ҮЗЭХ ТОГЛУУЛАГЧ ЦОНХ -->
+  <div id="playerModal" class="hidden fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-3 sm:p-6">
+    <div class="max-w-4xl w-full space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="playerTitle" class="font-bold text-sm sm:text-lg text-white"></h3>
+        <button onclick="closePlayerModal()" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">Хаах &times;</button>
+      </div>
+      <div id="playerContainer" class="w-full aspect-video bg-black rounded-2xl overflow-hidden border border-zinc-800 flex items-center justify-center"></div>
+    </div>
+  </div>
+
+  <script>
+    // ТОХИРГОО
+    const SUPABASE_URL = "https://idjqvulwffvtqplwmamt.supabase.co";
+    const SUPABASE_ANON_KEY = "Sb_publishable_XsH8zpr25shhUUDjMEo0cQ_e5df7co5";
+    const ADMIN_PIN = "89140726_Bd";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let movies = [];
+    let selectedMovieForPay = null;
+    let adminAuthenticated = false;
+    let unlockedMovieIds = new Set(JSON.parse(localStorage.getItem("pk_unlocked_movies") || "[]"));
+
+    // Хулгайгаар хуулах/татахаас сэргийлэх
+    document.addEventListener("contextmenu", (e) => {
+      if (e.target.closest("#playerModal")) e.preventDefault();
+    });
+
+    function saveUnlocked() {
+      localStorage.setItem("pk_unlocked_movies", JSON.stringify([...unlockedMovieIds]));
+      renderUnlockedBanner();
+      renderMovies();
+    }
+
+    function clearUnlocked() {
+      unlockedMovieIds.clear();
+      saveUnlocked();
+    }
+
+    function renderUnlockedBanner() {
+      const banner = document.getElementById("unlockedBanner");
+      const text = document.getElementById("unlockedText");
+      if (unlockedMovieIds.size > 0) {
+        banner.classList.remove("hidden");
+        text.textContent = `Төлбөр баталгаажсан ${unlockedMovieIds.size} кино таны эрхээр нээлттэй байна.`;
+      } else {
+        banner.classList.add("hidden");
+      }
+    }
+
+    function switchView(view) {
+      const viewerSec = document.getElementById("viewerSection");
+      const adminSec = document.getElementById("adminSection");
+      const btnViewer = document.getElementById("btnViewer");
+      const btnAdmin = document.getElementById("btnAdmin");
+
+      if (view === "admin") {
+        if (!adminAuthenticated) return openAdminGate();
+        viewerSec.classList.add("hidden");
+        adminSec.classList.remove("hidden");
+        btnAdmin.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-400 text-black transition";
+        btnViewer.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700 transition";
+        loadAllAdminData();
+      } else {
+        adminSec.classList.add("hidden");
+        viewerSec.classList.remove("hidden");
+        btnViewer.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-400 text-black transition";
+        btnAdmin.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700 transition";
+        loadMovies();
+      }
+    }
+
+    function openAdminGate() {
+      if (adminAuthenticated) {
+        switchView("admin");
+        return;
+      }
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinError").classList.add("hidden");
+      document.getElementById("pinModal").classList.remove("hidden");
+    }
+
+    function closePinModal() {
+      document.getElementById("pinModal").classList.add("hidden");
+    }
+
+    function verifyPin() {
+      const val = document.getElementById("pinInput").value.trim();
+      if (val === ADMIN_PIN) {
+        adminAuthenticated = true;
+        closePinModal();
+        switchView("admin");
+      } else {
+        document.getElementById("pinError").classList.remove("hidden");
+      }
+    }
+
+    function logoutAdmin() {
+      adminAuthenticated = false;
+      switchView("viewer");
+    }
+
+    async function loadMovies() {
+      const { data, error } = await sb.from("movies").select("*").order("created_at", { ascending: false });
+      if (error) {
+        console.error(error);
+        return;
+      }
+      movies = data || [];
+      renderFeatured();
+      renderMovies();
+    }
+
+    function renderFeatured() {
+      const box = document.getElementById("featuredBox");
+      const feat = movies.find((m) => m.is_featured) || movies[0];
+      if (!feat) {
+        box.classList.add("hidden");
+        return;
+      }
+      box.classList.remove("hidden");
+      document.getElementById("featuredImg").src = feat.poster_url || "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=1200&q=80";
+      document.getElementById("featuredTitle").textContent = feat.title;
+      document.getElementById("featuredDesc").textContent = feat.description || "Шинэ чанартай бүтээл.";
+      const btn = document.getElementById("featuredBtn");
+      const isFreeOrUnlocked = Number(feat.price) === 0 || unlockedMovieIds.has(feat.id);
+      btn.textContent = isFreeOrUnlocked ? "Шууд үзэх" : `Үзэх — ${Number(feat.price).toLocaleString()}₮`;
+      btn.onclick = () => handleMovieClick(feat);
+    }
+
+    function renderMovies() {
+      const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+      const filtered = movies.filter((m) => (m.title || "").toLowerCase().includes(q));
+      const grid = document.getElementById("moviesGrid");
+      const empty = document.getElementById("emptyMovies");
+      document.getElementById("movieCount").textContent = `${filtered.length} кино`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      grid.innerHTML = filtered.map((m) => {
+        const unlocked = Number(m.price) === 0 || unlockedMovieIds.has(m.id);
+        const poster = m.poster_url || "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600&q=80";
+        const badge = unlocked
+          ? `<span class="px-2 py-0.5 rounded bg-emerald-500 text-black font-extrabold text-[10px]">НЭЭЛТТЭЙ</span>`
+          : `<span class="px-2 py-0.5 rounded bg-amber-400 text-black font-extrabold text-[10px]">${Number(m.price).toLocaleString()}₮</span>`;
+
+        return `
+          <div onclick='handleMovieClick(${JSON.stringify(m).replace(/'/g, "&#39;")})'
+               class="group cursor-pointer rounded-xl overflow-hidden bg-zinc-900 border border-zinc-800/90 hover:border-amber-400/70 transition flex flex-col">
+            <div class="relative aspect-[2/3] bg-zinc-950 overflow-hidden">
+              <img src="${poster}" alt="${m.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+              <div class="absolute top-2 right-2">${badge}</div>
+            </div>
+            <div class="p-3 flex-1 flex flex-col justify-between">
+              <h3 class="font-bold text-xs sm:text-sm line-clamp-1">${m.title}</h3>
+              <p class="text-[11px] text-zinc-400 line-clamp-1 mt-1">${m.description || ""}</p>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function handleMovieClick(movie) {
+      const unlocked = Number(movie.price) === 0 || unlockedMovieIds.has(movie.id);
+      if (unlocked) {
+        openPlayer(movie);
+      } else {
+        openPayModal(movie);
+      }
+    }
+
+    function openPayModal(movie) {
+      selectedMovieForPay = movie;
+      document.getElementById("payMovieTitle").textContent = movie.title;
+      document.getElementById("payAmountText").textContent = `${Number(movie.price).toLocaleString()}₮`;
+      document.getElementById("viewerPhone").value = "";
+      document.getElementById("payStep1").classList.remove("hidden");
+      document.getElementById("payStep2").classList.add("hidden");
+      document.getElementById("payModal").classList.remove("hidden");
+    }
+
+    function closePayModal() {
+      document.getElementById("payModal").classList.add("hidden");
+      selectedMovieForPay = null;
+    }
+
+    async function createPaymentRequest() {
+      if (!selectedMovieForPay) return;
+      const phone = document.getElementById("viewerPhone").value.trim();
+      const code = "PK-" + Math.floor(1000 + Math.random() * 9000);
+
+      const { error } = await sb.from("payments").insert([{
+        payment_code: code,
+        movie_id: selectedMovieForPay.id,
+        viewer_phone: phone || null,
+        amount: Number(selectedMovieForPay.price) || 0,
+        status: "pending"
+      }]);
+
+      if (error) {
+        alert("Төлбөрийн хүсэлт үүсгэхэд алдаа гарлаа: " + error.message);
+        return;
+      }
+
+      document.getElementById("generatedCode").textContent = code;
+      document.getElementById("payStep1").classList.add("hidden");
+      document.getElementById("payStep2").classList.remove("hidden");
+    }
+
+    async function checkPaymentCode() {
+      const rawCode = (document.getElementById("checkCodeInput").value || "").trim().toUpperCase();
+      if (!rawCode) {
+        alert("Төлбөрийн кодоо бичнэ үү.");
+        return;
+      }
+
+      const { data, error } = await sb
+        .from("payments")
+        .select("*, movies(*)")
+        .eq("payment_code", rawCode)
+        .eq("status", "approved")
+        .maybeSingle();
+
+      if (error || !data || !data.movies) {
+        alert("Энэ код хараахан баталгаажаагүй эсвэл буруу байна. Дансны шилжүүлэг хийсэн бол админ баталгаажуулахыг хүлээнэ үү.");
+        return;
+      }
+
+      unlockedMovieIds.add(data.movies.id);
+      saveUnlocked();
+      openPlayer(data.movies);
+    }
+
+    function openPlayer(movie) {
+      // Төлбөргүй хүн нэвтрэхээс хатуу сэргийлэх шалгалт
+      const allowed = Number(movie.price) === 0 || unlockedMovieIds.has(movie.id);
+      if (!allowed) {
+        alert("Энэ киног үзэхийн тулд төлбөр төлж баталгаажуулсан байх шаардлагатай.");
+        return;
+      }
+
+      document.getElementById("playerTitle").textContent = movie.title;
+      const container = document.getElementById("playerContainer");
+      const url = (movie.video_url || "").trim();
+
+      if (url.includes("youtube.com/embed") || url.includes("player.vimeo.com") || url.includes("iframe")) {
+        container.innerHTML = `<iframe src="${url}" class="w-full h-full" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe>`;
+      } else {
+        container.innerHTML = `
+          <video controls autoplay controlsList="nodownload noplaybackrate" disablePictureInPicture class="w-full h-full">
+            <source src="${url}" type="video/mp4" />
+            Таны хөтөч видео тоглуулахыг дэмжихгүй байна.
+          </video>
+        `;
+      }
+      document.getElementById("playerModal").classList.remove("hidden");
+    }
+
+    function closePlayerModal() {
+      document.getElementById("playerContainer").innerHTML = "";
+      document.getElementById("playerModal").classList.add("hidden");
+    }
+
+    // АДМИН ҮЙЛДЛҮҮД
+    async function loadAllAdminData() {
+      if (!adminAuthenticated) return;
+      await loadMovies();
+      await loadPaymentsForAdmin();
+      renderAdminMovies();
+    }
+
+    async function loadPaymentsForAdmin() {
+      const { data, error } = await sb
+        .from("payments")
+        .select("*, movies(title)")
+        .order("created_at", { ascending: false });
+
+      if (error) return;
+      const list = document.getElementById("paymentsList");
+      const rows = data || [];
+
+      const approvedSum = rows
+        .filter((r) => r.status === "approved")
+        .reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
+      document.getElementById("totalRevenue").textContent = `Нийт орлого: ${approvedSum.toLocaleString()}₮`;
+
+      if (rows.length === 0) {
+        list.innerHTML = `<p class="text-zinc-500 text-xs">Одоогоор төлбөрийн хүсэлт алга.</p>`;
+        return;
+      }
+
+      list.innerHTML = rows.map((p) => {
+        const isDone = p.status === "approved";
+        return `
+          <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-mono font-extrabold text-amber-400">${p.payment_code}</span>
+              <span class="mx-1.5 text-zinc-600">|</span>
+              <span class="font-semibold">${p.movies?.title || "Кино"}</span>
+              <span class="text-zinc-400 ml-1">(${Number(p.amount).toLocaleString()}₮)</span>
+              ${p.viewer_phone ? `<div class="text-[11px] text-zinc-500">Утас: ${p.viewer_phone}</div>` : ""}
+            </div>
+            <div>
+              ${isDone
+                ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-bold">Баталгаажсан</span>`
+                : `<button onclick="approvePayment('${p.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs">Баталгаажуулах</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function approvePayment(paymentId) {
+      if (!adminAuthenticated) return;
+      const { error } = await sb.from("payments").update({ status: "approved" }).eq("id", paymentId);
+      if (error) {
+        alert("Баталгаажуулахад алдаа гарлаа: " + error.message);
+        return;
+      }
+      await loadPaymentsForAdmin();
+    }
+
+    async function addMovie(e) {
+      e.preventDefault();
+      if (!adminAuthenticated) return;
+
+      const payload = {
+        title: document.getElementById("mTitle").value.trim(),
+        price: Number(document.getElementById("mPrice").value) || 0,
+        poster_url: document.getElementById("mPoster").value.trim() || null,
+        video_url: document.getElementById("mVideo").value.trim(),
+        description: document.getElementById("mDesc").value.trim() || null,
+        is_featured: document.getElementById("mFeatured").checked
+      };
+
+      const { error } = await sb.from("movies").insert([payload]);
+      if (error) {
+        alert("Кино нэмэхэд алдаа гарлаа: " + error.message);
+        return;
+      }
+
+      e.target.reset();
+      document.getElementById("mPrice").value = "3000";
+      alert("Кино амжилттай нэмэгдлээ!");
+      await loadAllAdminData();
+    }
+
+    function renderAdminMovies() {
+      const box = document.getElementById("adminMoviesList");
+      if (movies.length === 0) {
+        box.innerHTML = `<p class="text-zinc-500 text-xs">Кино байхгүй байна.</p>`;
+        return;
+      }
+      box.innerHTML = movies.map((m) => `
+        <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-2">
+          <div>
+            <span class="font-bold">${m.title}</span>
+            <span class="text-xs text-amber-400 ml-2">${Number(m.price).toLocaleString()}₮</span>
+          </div>
+          <button onclick="deleteMovie('${m.id}')" class="px-3 py-1 rounded-lg bg-red-600/20 text-red-300 border border-red-700/40 text-xs font-semibold">Устгах</button>
+        </div>
+      `).join("");
+    }
+
+    async function deleteMovie(id) {
+      if (!adminAuthenticated) return;
+      if (!confirm("Энэ киног устгах уу?")) return;
+      const { error } = await sb.from("movies").delete().eq("id", id);
+      if (!error) await loadAllAdminData();
+    }
+
+    // ЭХЛҮҮЛЭХ
+    renderUnlockedBanner();
+    loadMovies();
+  </script>
+</body>
+</html>
