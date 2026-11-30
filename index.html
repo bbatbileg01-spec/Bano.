@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BANO PRIME KINO — Кино Стриминг Платформ</title>
+  <link id="faviconLink" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230b0e14'/><circle cx='32' cy='32' r='20' fill='none' stroke='%23f59e0b' stroke-width='4'/><polygon points='27,22 44,32 27,42' fill='%23ef4444'/></svg>">
+  <style>
+    :root {
+      --bg: #080b10;
+      --panel: #111622;
+      --panel-2: #171e2e;
+      --text: #f3f6fb;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-2: #ef4444;
+      --cyan: #06b6d4;
+      --border: rgba(255,255,255,0.09);
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 76px;
+      overflow-x: hidden;
+    }
+    .protected-blur { filter: blur(18px) brightness(0.35); transition: filter 0.2s ease; }
+
+    /* Topbar */
+    header {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px;
+      background: rgba(8, 11, 16, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      cursor: pointer; user-select: none;
+    }
+    .brand img {
+      width: 38px; height: 38px; border-radius: 10px; object-fit: cover;
+      border: 1px solid rgba(245,158,11,0.45);
+    }
+    .brand-title { font-weight: 800; letter-spacing: 0.6px; font-size: 15px; line-height: 1.1; }
+    .brand-sub { font-size: 10px; color: var(--accent); letter-spacing: 1.4px; font-weight: 700; }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      background: var(--panel); border: 1px solid var(--border); color: var(--text);
+      padding: 7px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .pill:hover { border-color: var(--accent); }
+    .pill.accent { background: linear-gradient(135deg, #f59e0b, #d97706); color: #090c12; border: none; font-weight: 800; }
+    .pill.tg { background: rgba(34, 158, 217, 0.16); border-color: rgba(34, 158, 217, 0.45); color: #7dd3fc; }
+
+    /* Notice strip */
+    .notice-bar {
+      background: linear-gradient(90deg, rgba(245,158,11,0.14), rgba(239,68,68,0.14));
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px; font-size: 12px; color: #fde68a;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+
+    /* Hero Cover */
+    .hero {
+      position: relative; min-height: 320px; max-height: 460px;
+      display: flex; align-items: flex-end; overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+    .hero-bg {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      filter: brightness(0.55) contrast(1.08);
+    }
+    .hero-grad {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(8,11,16,0.2) 0%, rgba(8,11,16,0.75) 65%, var(--bg) 100%);
+    }
+    .hero-content { position: relative; z-index: 2; padding: 24px 16px; max-width: 720px; width: 100%; }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 6px;
+      font-size: 11px; font-weight: 800; text-transform: uppercase;
+      background: rgba(245,158,11,0.2); color: var(--accent); border: 1px solid rgba(245,158,11,0.4);
+      margin-bottom: 8px;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(22px, 5vw, 38px); line-height: 1.15; }
+    .hero p { margin: 0 0 14px; color: #cbd5e1; font-size: 14px; line-height: 1.45; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      border: none; border-radius: 10px; padding: 10px 16px; font-weight: 700; font-size: 13px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+    }
+    .btn-primary { background: var(--accent); color: #090c12; }
+    .btn-secondary { background: rgba(255,255,255,0.12); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+    .btn-ok { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+
+    /* Filters & Audio bar */
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      padding: 14px; max-width: 1280px; margin: 0 auto;
+    }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip {
+      padding: 7px 13px; border-radius: 999px; background: var(--panel);
+      border: 1px solid var(--border); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .audio-box {
+      display: flex; align-items: center; gap: 8px; background: var(--panel);
+      border: 1px solid var(--border); padding: 6px 12px; border-radius: 12px; font-size: 12px;
+    }
+    .audio-box input[type="range"] { width: 80px; accent-color: var(--accent); }
+
+    /* Grid & Cards */
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 14px 24px; }
+    .sec-title { font-size: 17px; font-weight: 800; margin: 16px 0 12px; display: flex; align-items: center; justify-content: space-between; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 14px;
+    }
+    @media (min-width: 768px) {
+      .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      overflow: hidden; display: flex; flex-direction: column; transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .card:hover { transform: translateY(-3px); border-color: rgba(245,158,11,0.45); }
+    .poster-wrap { position: relative; aspect-ratio: 2/3; background: #0d121c; overflow: hidden; cursor: pointer; }
+    .poster-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .tag-corner {
+      position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 6px;
+      font-size: 10px; font-weight: 800; background: rgba(0,0,0,0.75); color: #fff;
+    }
+    .tag-vip { background: rgba(245,158,11,0.92); color: #090c12; }
+    .tag-rent { background: rgba(6,182,212,0.9); color: #061318; }
+    .tag-free { background: rgba(16,185,129,0.9); color: #052016; }
+    .tag-18 { position: absolute; top: 8px; right: 8px; background: rgba(239,68,68,0.9); color: #fff; padding: 3px 6px; border-radius: 6px; font-size: 10px; font-weight: 800; }
+    .card-body { padding: 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .card-title { font-size: 13px; font-weight: 700; line-height: 1.3; }
+    .card-meta { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+
+    /* Legal & Footer */
+    footer {
+      max-width: 1280px; margin: 24px auto 0; padding: 18px 14px 28px;
+      border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; line-height: 1.6;
+    }
+    .legal-box {
+      background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.28);
+      border-radius: 12px; padding: 12px; color: #fecaca; margin-bottom: 12px;
+    }
+
+    /* Mobile Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+      display: flex; justify-content: space-around;
+      background: rgba(11, 15, 23, 0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border); padding: 6px 4px;
+    }
+    .bottom-nav button {
+      background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 4px 8px;
+    }
+    .bottom-nav button.active { color: var(--accent); }
+    @media (min-width: 900px) {
+      .bottom-nav { display: none; }
+      body { padding-bottom: 20px; }
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.78);
+      backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      width: 100%; max-width: 780px; max-height: 90vh; overflow-y: auto; padding: 18px;
+      position: relative;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .modal-title { font-size: 18px; font-weight: 800; margin: 0; }
+    .x-btn { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-weight: 700; }
+
+    input, select, textarea {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 10px;
+    }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .tab-btn { background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .tab-btn.active { background: var(--accent); color: #090c12; border-color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; }
+    th { color: var(--muted); font-weight: 700; }
+
+    /* Player Watermark */
+    .player-stage { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; }
+    .player-stage video, .player-stage iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .wm-overlay {
+      position: absolute; inset: 0; pointer-events: none; z-index: 5; overflow: hidden;
+    }
+    .wm-badge {
+      position: absolute; font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.22);
+      background: rgba(0,0,0,0.25); padding: 3px 7px; border-radius: 6px; white-space: nowrap;
+      transition: top 2.5s linear, left 2.5s linear;
+    }
+    .toast {
+      position: fixed; bottom: 84px; right: 16px; z-index: 200;
+      background: #10b981; color: #04150f; font-weight: 800; font-size: 13px;
+      padding: 10px 14px; border-radius: 10px; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+<div id="appRoot">
+  <header>
+    <div class="brand" id="logoBtn" onclick="handleLogoTap()">
+      <img id="siteLogoImg" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' rx='18' fill='%23111827'/><circle cx='40' cy='40' r='25' fill='none' stroke='%23f59e0b' stroke-width='5'/><polygon points='34,28 54,40 34,52' fill='%23ef4444'/></svg>" alt="BANO">
+      <div>
+        <div class="brand-title" id="brandNameText">BANO PRIME KINO</div>
+        <div class="brand-sub">CINEMA &amp; STREAMING</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <span class="pill" id="ipChip" title="Таны одоогийн IP хаяг">IP: шалгаж байна...</span>
+      <button class="pill tg" id="headerTgBtn" onclick="openContactModal('contact')">Telegram Холбоо</button>
+      <button class="pill accent" onclick="openProfileModal()">Профайл • <span id="userBadgeName">Зочин</span></button>
+    </div>
+  </header>
+
+  <div class="notice-bar">
+    <span id="announcementText">Хууль эрх зүйн анхааруулга: Контент хуулбарлах, дэлгэц бичих, эрх дамжуулахыг хориглоно.</span>
+    <button class="pill" style="padding:4px 9px; font-size:11px;" onclick="openContactModal('request')">+ Кино захиалах</button>
+  </div>
+
+  <section class="hero">
+    <img id="heroCoverImg" class="hero-bg" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 500'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%25' stop-color='%230f172a'/><stop offset='50%25' stop-color='%231e293b'/><stop offset='100%25' stop-color='%23090d16'/></linearGradient></defs><rect width='1200' height='500' fill='url(%23g)'/><circle cx='920' cy='220' r='160' fill='%23f59e0b' opacity='0.14'/><circle cx='280' cy='310' r='190' fill='%2306b6d4' opacity='0.12'/></svg>" alt="Cover">
+    <div class="hero-grad"></div>
+    <div class="hero-content">
+      <div class="badge" id="heroBadge">BANO PRIME • 4K ULTRA HD</div>
+      <h1 id="heroTitle">Киноны ертөнцөд тавтай морил</h1>
+      <p id="heroDesc">Үнэгүй кино, 24 цагийн түрээс болон VIP эрхээр шилдэг кино, цувралуудыг бүх төхөөрөмж дээр саадгүй үзээрэй.</p>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="heroWatchBtn">▶ Шууд үзэх</button>
+        <button class="btn btn-secondary" onclick="openContactModal('contact')">✉ Админтай холбогдох</button>
+        <button class="btn btn-secondary" onclick="openContactModal('request')">🎬 Киноны хүсэлт илгээх</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <div class="filters" id="filterChips">
+      <button class="chip active" data-cat="ALL" onclick="setFilter('ALL', this)">Бүгд</button>
+      <button class="chip" data-cat="FREE" onclick="setFilter('FREE', this)">Үнэгүй</button>
+      <button class="chip" data-cat="RENT24" onclick="setFilter('RENT24', this)">24ц Түрээс</button>
+      <button class="chip" data-cat="VIP" onclick="setFilter('VIP', this)">VIP Эрх</button>
+    </div>
+
+    <div class="audio-box">
+      <button class="x-btn" id="ambientToggleBtn" onclick="toggleAmbient()">🎵 Ая: Унтраалттай</button>
+      <span>Дуу</span>
+      <input type="range" id="ambientVol" min="0" max="100" value="25" oninput="setAmbientVolume(this.value)">
+      <span id="ambientVolLabel">25%</span>
+    </div>
+  </div>
+
+  <div class="container">
+    <input type="search" id="searchInput" placeholder="Киноны нэрээр хайх..." oninput="renderMovies()" style="margin-bottom:14px;">
+    <div class="sec-title">
+      <span>Кино сан</span>
+      <span style="font-size:12px; color:var(--muted);" id="movieCountLabel">0 кино</span>
+    </div>
+    <div class="grid" id="moviesGrid"></div>
+  </div>
+
+  <footer>
+    <div class="legal-box">
+      <strong>АНХААРУУЛГА (ХУУЛЬ ЭРХ ЗҮЙ &amp; ТӨЛБӨР БУЦААЛТ):</strong><br>
+      1) Платформ дээрх кино, видео контентыг хуулбарлах, дэлгэц бичих (screen record), тараах, хууль бус зорилгоор ашиглахыг хатуу хориглоно. Зөрчил илэрсэн бүртгэл болон IP хаягийг автоматаар түгжиж хуулийн хариуцлага тооцно.<br>
+      2) Гүйлгээний дүн зөрөх, гүйлгээний утга (ID код) буруу бичигдэх тохиолдолд эрх автоматаар нээгдэхгүй бөгөөд шалгасны дараа шимтгэл суутган буцаалт хийгдэнэ.<br>
+      3) Нэг хэрэглэгчийн эрхийг олон хүн зэрэг ашиглах, олон IP хаягаас зэрэг нэвтрэхийг систем хянаж сэргийлнэ.
+    </div>
+    <div>© <span id="yearSpan">2026</span> BANO PRIME KINO. Бүх эрх хуулиар хамгаалагдсан. Холбоо барих Telegram: <strong id="footerTgText">@bano_prime_admin</strong></div>
+  </footer>
+</div>
+
+<!-- Mobile Bottom Nav -->
+<nav class="bottom-nav">
+  <button class="active" onclick="window.scrollTo({top:0,behavior:'smooth'})">🏠<span>Нүүр</span></button>
+  <button onclick="document.getElementById('searchInput').focus()">🔍<span>Хайлт</span></button>
+  <button onclick="openContactModal('request')">🎬<span>Хүсэлт</span></button>
+  <button onclick="openContactModal('contact')">✈<span>Telegram</span></button>
+  <button onclick="openProfileModal()">👤<span>Профайл</span></button>
+</nav>
+
+<!-- Player Modal -->
+<div class="modal-backdrop" id="playerModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 class="modal-title" id="playerTitle">Кино тоглуулагч</h3>
+      <button class="x-btn" onclick="closeModal('playerModal')">✕ Хаах</button>
+    </div>
+    <div class="player-stage" id="playerStage">
+      <div class="wm-overlay" id="wmOverlay"><div class="wm-badge" id="wmBadge">BANO • ID</div></div>
+      <video id="videoEl" controls controlsList="nodownload" disablePictureInPicture playsinline></video>
+    </div>
+    <p id="playerDesc" style="color:var(--muted); font-size:13px; margin:12px 0 0;"></p>
+  </div>
+</div>
+
+<!-- Payment / Access Modal -->
+<div class="modal-backdrop" id="payModal">
+  <div class="modal" style="max-width:500px;">
+    <div class="modal-head">
+      <h3 class="modal-title" id="payTitle">Эрх идэвхжүүлэх</h3>
+      <button class="x-btn" onclick="closeModal('payModal')">✕</button>
+    </div>
+    <div id="paySummary" style="background:var(--panel-2); padding:12px; border-radius:10px; margin-bottom:12px; font-size:13px;"></div>
+    <label>Шилжүүлэг хийсэн нэр эсвэл утас</label>
+    <input type="text" id="paySenderInput" placeholder="Жишээ: 99112233 / Бат">
+    <label>Гүйлгээний утга (Заавал зөв бичнэ)</label>
+    <input type="text" id="payMemoInput">
+    <label style="display:flex; gap:8px; align-items:flex-start; cursor:pointer; color:#fecaca; font-size:12px;">
+      <input type="checkbox" id="payAgreeCheck" style="width:auto; margin:2px 0 0;">
+      <span>Дүн болон гүйлгээний утга буруу бичигдсэн тохиолдолд эрх шууд нээгдэхгүй, шалгасны дараа шимтгэл суутган буцаалт хийгдэхийг зөвшөөрч байна.</span>
+    </label>
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="btn btn-primary" onclick="submitPaymentRequest()">Төлбөр шалгуулах (Админд илгээх)</button>
+      <button class="btn btn-ok" onclick="instantDemoUnlock()">⚡ Туршилт: Шууд нээх</button>
+    </div>
+  </div>
+</div>
+
+<!-- Profile & Device Modal -->
+<div class="modal-backdrop" id="profileModal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head">
+      <h3 class="modal-title">Хэрэглэгчийн Профайл &amp; Төхөөрөмж</h3>
+      <button class="x-btn" onclick="closeModal('profileModal')">✕</button>
+    </div>
+    <div id="profileInfoBox" style="background:var(--panel-2); padding:12px; border-radius:10px; font-size:13px; margin-bottom:12px;"></div>
+    <label>Хэрэглэгчийн нэр</label>
+    <input type="text" id="profNameInput">
+    <label>Утасны дугаар</label>
+    <input type="text" id="profPhoneInput">
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveProfile()">Хадгалах</button>
+      <button class="btn btn-secondary" onclick="testMultiIpGuard()">🛡 Олон IP оролт турших</button>
+    </div>
+    <div class="sec-title" style="font-size:14px; margin-top:16px;">Миний захиалга / Эрхүүд</div>
+    <div id="myOrdersList" style="font-size:12px;"></div>
+  </div>
+</div>
+
+<!-- Contact / Movie Request Modal -->
+<div class="modal-backdrop" id="contactModal">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-head">
+      <h3 class="modal-title" id="contactModalTitle">Админтай холбогдох</h3>
+      <button class="x-btn" onclick="closeModal('contactModal')">✕</button>
+    </div>
+    <div style="background:rgba(34,158,217,0.14); border:1px solid rgba(34,158,217,0.4); padding:12px; border-radius:12px; margin-bottom:12px; font-size:13px;">
+      <div><strong>Албан ёсны Telegram хаяг:</strong> <span id="contactTgHandle">@bano_prime_admin</span></div>
+      <div style="margin-top:8px;">
+        <a id="contactTgLink" href="https://t.me/bano_prime_admin" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration:none;">✈ Telegram руу шууд чатлах</a>
+      </div>
+    </div>
+    <label>Таны нэр / утас</label>
+    <input type="text" id="reqUserInput" placeholder="Жишээ: 8811xxxx">
+    <label id="reqMsgLabel">Мессеж эсвэл хүссэн киноны нэр, он</label>
+    <textarea id="reqMsgInput" rows="3" placeholder="Үзэхийг хүссэн кино эсвэл асуултаа бичнэ үү..."></textarea>
+    <button class="btn btn-primary" onclick="submitContactRequest()">Хүсэлт илгээх</button>
+  </div>
+</div>
+
+<!-- Admin Pin Modal -->
+<div class="modal-backdrop" id="adminPinModal">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-head">
+      <h3 class="modal-title">Нууц Админ Нэвтрэлт</h3>
+      <button class="x-btn" onclick="closeModal('adminPinModal')">✕</button>
+    </div>
+    <label>Админ нууц код</label>
+    <input type="password" id="adminPinInput" placeholder="Нууц кодоо оруулна уу">
+    <button class="btn btn-primary" style="width:100%;" onclick="verifyAdminPin()">Нэвтрэх</button>
+  </div>
+</div>
+
+<!-- Admin Panel Modal -->
+<div class="modal-backdrop" id="adminModal">
+  <div class="modal" style="max-width:920px;">
+    <div class="modal-head">
+      <h3 class="modal-title">BANO PRIME KINO — Админ Удирдлага</h3>
+      <button class="x-btn" onclick="closeModal('adminModal')">✕ Гарах</button>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchAdminTab('tabOrders', this)">1. Эрх нээх &amp; Захиалга</button>
+      <button class="tab-btn" onclick="switchAdminTab('tabMovies', this)">2. Кино нэмэх / Устгах</button>
+      <button class="tab-btn" onclick="switchAdminTab('tabBrand', this)">3. Лого, Cover &amp; Telegram</button>
+      <button class="tab-btn" onclick="switchAdminTab('tabSecurity', this)">4. IP Хамгаалалт &amp; Хүсэлт</button>
+      <button class="tab-btn" onclick="switchAdminTab('tabExport', this)">5. Бэлэн index.html татах</button>
+    </div>
+
+    <div id="tabOrders" class="admin-tab">
+      <div id="adminOrdersTableWrap"></div>
+    </div>
+
+    <div id="tabMovies" class="admin-tab" style="display:none;">
+      <label>Киноны нэр</label>
+      <input type="text" id="newMovTitle" placeholder="Жишээ: Шөнийн Хурд">
+      <label>Төрөл / Эрх</label>
+      <select id="newMovCat">
+        <option value="FREE">Үнэгүй (0₮)</option>
+        <option value="RENT24">24 цагийн түрээс (3,500₮)</option>
+        <option value="VIP">VIP Эрх (9,900₮)</option>
+      </select>
+      <label>Видео линк (.mp4 эсвэл хоосон орхивол тест видео тоглоно)</label>
+      <input type="text" id="newMovUrl" placeholder="https://.../movie.mp4">
+      <label>Тайлбар</label>
+      <input type="text" id="newMovDesc" placeholder="Киноны товч агуулга">
+      <button class="btn btn-primary" onclick="addMovieFromAdmin()">+ Кино нэмэх</button>
+      <div id="adminMovieList" style="margin-top:14px;"></div>
+    </div>
+
+    <div id="tabBrand" class="admin-tab" style="display:none;">
+      <label>Сайтын нэр</label>
+      <input type="text" id="admBrandName">
+      <label>Telegram хаяг (@username эсвэл линк)</label>
+      <input type="text" id="admTgInput" placeholder="@bano_prime_admin">
+      <label>Лого зураг сонгох (Утас/Компьютерээс)</label>
+      <input type="file" accept="image/*" onchange="handleFileUpload(event, 'logo')">
+      <label>Cover зураг сонгох (Утас/Компьютерээс)</label>
+      <input type="file" accept="image/*" onchange="handleFileUpload(event, 'cover')">
+      <button class="btn btn-primary" onclick="saveBrandSettings()">Брэнд &amp; Telegram хадгалах</button>
+    </div>
+
+    <div id="tabSecurity" class="admin-tab" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong>IP Хаяг &amp; Нэг хаягаар олон хүн орох хамгаалалт</strong>
+        <button class="btn btn-ok" onclick="unlockUserAccount()">Бүртгэлийн түгжээг тайлах</button>
+      </div>
+      <div id="ipLogBox" style="background:var(--bg); padding:10px; border-radius:10px; font-size:12px; margin-bottom:14px;"></div>
+      <strong>Үзэгчдийн холбоо барих / Киноны хүсэлтүүд</strong>
+      <div id="requestsBox" style="background:var(--bg); padding:10px; border-radius:10px; font-size:12px; margin-top:8px;"></div>
+    </div>
+
+    <div id="tabExport" class="admin-tab" style="display:none;">
+      <p style="font-size:13px; color:var(--muted);">Таны тохируулсан нэр, Telegram хаяг, кинонууд болон зургууд багтсан шинэ <code>index.html</code> файлыг татаж авна.</p>
+      <button class="btn btn-primary" onclick="downloadIndexHtml()">⬇ index.html файл татах</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toastBox"></div>
+
+<script>
+const ADMIN_PIN = "89140726_Bd";
+const STORAGE_KEY = "BANO_PRIME_KINO_STATE_V1";
+
+const defaultState = {
+  brandName: "BANO PRIME KINO",
+  telegram: "@bano_prime_admin",
+  logoUrl: "",
+  coverUrl: "",
+  activeFilter: "ALL",
+  user: {
+    id: "BANO-8492",
+    name: "Бат-Эрдэнэ",
+    phone: "9900-0000",
+    locked: false,
+    ips: ["103.26.228.14"],
+    unlocks: {} // movieId or VIP -> expiry timestamp ms
+  },
+  movies: [
+    { id: "m1", title: "Сүүдэрт нийслэл", cat: "FREE", price: 0, year: "2026", desc: "Шөнийн хотын нууцлаг мөрдлөг ба хурдны адал явдал.", url: "" },
+    { id: "m2", title: "Төмөр хэлхээ", cat: "RENT24", price: 3500, year: "2026", desc: "24 цагийн түрээсийн эрхээр бүрэн эхээр нь үзэх боломжтой бүтээл.", url: "" },
+    { id: "m3", title: "Алтан хязгаар: VIP", cat: "VIP", price: 9900, year: "2026", desc: "VIP эрхтэй үзэгчдэд зориулсан онцгой чанарын кино.", url: "" },
+    { id: "m4", title: "Салхины чимээ", cat: "FREE", price: 0, year: "2025", desc: "Тал нутгийн тайван атлаа сэтгэл хөдөлгөм түүх.", url: "" }
+  ],
+  orders: [],
+  requests: []
+};
+
+let state = loadState();
+let pendingPayMovie = null;
+let logoTapCount = 0;
+let logoTapTimer = null;
+let audioCtx = null, ambientGain = null, ambientInterval = null, ambientOn = false;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(defaultState);
+    return { ...structuredClone(defaultState), ...JSON.parse(raw), user: { ...structuredClone(defaultState.user), ...(JSON.parse(raw).user || {}) } };
+  } catch {
+    return structuredClone(defaultState);
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function showToast(msg, isErr = false) {
+  const el = document.getElementById("toastBox");
+  el.textContent = msg;
+  el.style.background = isErr ? "#ef4444" : "#10b981";
+  el.style.color = isErr ? "#fff" : "#04150f";
+  el.style.display = "block";
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = "none"; }, 2600);
+}
+
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+function formatTgHref(tg) {
+  const clean = (tg || "@bano_prime_admin").trim();
+  if (clean.startsWith("http")) return clean;
+  return "https://t.me/" + clean.replace(/^@/, "");
+}
+
+function renderBrand() {
+  document.getElementById("brandNameText").textContent = state.brandName;
+  document.title = state.brandName;
+  if (state.logoUrl) document.getElementById("siteLogoImg").src = state.logoUrl;
+  if (state.coverUrl) document.getElementById("heroCoverImg").src = state.coverUrl;
+  const tgClean = state.telegram.startsWith("@") ? state.telegram : "@" + state.telegram.replace(/^https?:\/\/t\.me\//i, "");
+  document.getElementById("footerTgText").textContent = tgClean;
+  document.getElementById("contactTgHandle").textContent = tgClean;
+  document.getElementById("contactTgLink").href = formatTgHref(state.telegram);
+  document.getElementById("userBadgeName").textContent = state.user.locked ? "ТҮГЖИГДСЭН" : state.user.name;
+  document.getElementById("yearSpan").textContent = new Date().getFullYear();
+}
+
+function hasAccess(movie) {
+  if (state.user.locked) return false;
+  if (movie.cat === "FREE") return true;
+  const now = Date.now();
+  if (state.user.unlocks["VIP"] && state.user.unlocks["VIP"] > now) return true;
+  if (state.user.unlocks[movie.id] && state.user.unlocks[movie.id] > now) return true;
+  return false;
+}
+
+function catLabel(cat, price) {
+  if (cat === "FREE") return { text: "ҮНЭГҮЙ", cls: "tag-free" };
+  if (cat === "RENT24") return { text: `24Ц • ${price.toLocaleString()}₮`, cls: "tag-rent" };
+  return { text: `VIP • ${price.toLocaleString()}₮`, cls: "tag-vip" };
+}
+
+function makePosterSvg(title, cat) {
+  const color = cat === "VIP" ? "%23f59e0b" : cat === "RENT24" ? "%2306b6d4" : "%2310b981";
+  const safe = encodeURIComponent(title.slice(0, 22));
+  return `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 450'><rect width='300' height='450' fill='%23101726'/><circle cx='150' cy='180' r='70' fill='none' stroke='${color}' stroke-width='4' opacity='0.5'/><polygon points='136,154 176,180 136,206' fill='${color}'/><text x='150' y='300' text-anchor='middle' fill='%23f8fafc' font-family='sans-serif' font-size='20' font-weight='bold'>${safe}</text><text x='150' y='330' text-anchor='middle' fill='%2394a3b8' font-family='sans-serif' font-size='13'>BANO PRIME KINO</text></svg>`;
+}
+
+function renderMovies() {
+  const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+  const list = state.movies.filter(m => {
+    const matchCat = state.activeFilter === "ALL" || m.cat === state.activeFilter;
+    const matchQ = !q || m.title.toLowerCase().includes(q) || m.desc.toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+  document.getElementById("movieCountLabel").textContent = `${list.length} кино`;
+  const grid = document.getElementById("moviesGrid");
+  grid.innerHTML = list.map(m => {
+    const badge = catLabel(m.cat, m.price);
+    const unlocked = hasAccess(m);
+    return `
+      <div class="card">
+        <div class="poster-wrap" onclick="onMovieClick('${m.id}')">
+          <img src="${makePosterSvg(m.title, m.cat)}" alt="${m.title}">
+          <span class="tag-corner ${badge.cls}">${unlocked && m.cat !== 'FREE' ? 'НЭЭЛТТЭЙ' : badge.text}</span>
+        </div>
+        <div class="card-body">
+          <div class="card-title">${m.title}</div>
+          <div class="card-meta"><span>${m.year}</span><span>${unlocked ? '▶ Үзэх' : '🔒 Эрх авах'}</span></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function setFilter(cat, el) {
+  state.activeFilter = cat;
+  document.querySelectorAll("#filterChips .chip").forEach(c => c.classList.remove("active"));
+  el.classList.add("active");
+  renderMovies();
+}
+
+function onMovieClick(id) {
+  if (state.user.locked) {
+    showToast("Олон IP оролтын улмаас эрх түр түгжигдсэн байна!", true);
+    openProfileModal();
+    return;
+  }
+  const m = state.movies.find(x => x.id === id);
+  if (!m) return;
+  if (hasAccess(m)) {
+    openPlayer(m);
+  } else {
+    openPayModal(m);
+  }
+}
+
+function openPlayer(m) {
+  if (ambientOn) toggleAmbient(false);
+  document.getElementById("playerTitle").textContent = m.title;
+  document.getElementById("playerDesc").textContent = m.desc;
+  const v = document.getElementById("videoEl");
+  v.src = m.url || "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
+  updateWatermark();
+  openModal("playerModal");
+  v.play().catch(() => {});
+}
+
+function updateWatermark() {
+  const b = document.getElementById("wmBadge");
+  const ip = state.user.ips[state.user.ips.length - 1] || "LOCAL-IP";
+  b.textContent = `${state.user.id} • ${ip} • ${new Date().toLocaleTimeString()}`;
+  b.style.top = `${12 + Math.floor(Math.random() * 68)}%`;
+  b.style.left = `${8 + Math.floor(Math.random() * 62)}%`;
+}
+setInterval(() => {
+  if (document.getElementById("playerModal").classList.contains("open")) updateWatermark();
+}, 3200);
+
+document.addEventListener("visibilitychange", () => {
+  const stage = document.getElementById("playerStage");
+  if (!stage) return;
+  if (document.hidden && document.getElementById("playerModal").classList.contains("open")) {
+    stage.classList.add("protected-blur");
+  } else {
+    stage.classList.remove("protected-blur");
+  }
+});
+
+function openPayModal(m) {
+  pendingPayMovie = m;
+  const code = `${state.user.id}-${m.cat === "VIP" ? "VIP" : "R24"}`;
+  document.getElementById("payTitle").textContent = m.cat === "VIP" ? "VIP Эрх Идэвхжүүлэх" : "24 Цагийн Түрээс";
+  document.getElementById("paySummary").innerHTML = `<strong>${m.title}</strong><br>Төлөх дүн: <strong>${m.price.toLocaleString()}₮</strong> • Гүйлгээний код: <strong>${code}</strong>`;
+  document.getElementById("payMemoInput").value = code;
+  document.getElementById("payAgreeCheck").checked = false;
+  openModal("payModal");
+}
+
+function submitPaymentRequest() {
+  if (!document.getElementById("payAgreeCheck").checked) {
+    showToast("Буцаалт болон гүйлгээний анхааруулгыг зөвшөөрнө үү!", true);
+    return;
+  }
+  const sender = (document.getElementById("paySenderInput").value || state.user.phone).trim();
+  const memo = (document.getElementById("payMemoInput").value || "").trim();
+  if (!memo) { showToast("Гүйлгээний утга оруулна уу!", true); return; }
+  state.orders.unshift({
+    id: "ORD-" + Math.floor(1000 + Math.random() * 9000),
+    userId: state.user.id,
+    userName: state.user.name,
+    movieId: pendingPayMovie.id,
+    movieTitle: pendingPayMovie.title,
+    cat: pendingPayMovie.cat,
+    amount: pendingPayMovie.price,
+    sender,
+    memo,
+    status: "ХҮЛЭЭГДЭЖ БУЙ"
+  });
+  saveState();
+  closeModal("payModal");
+  showToast("Төлбөрийн хүсэлт Админ руу илгээгдлээ!");
+}
+
+function instantDemoUnlock() {
+  if (!pendingPayMovie) return;
+  const key = pendingPayMovie.cat === "VIP" ? "VIP" : pendingPayMovie.id;
+  const hours = pendingPayMovie.cat === "VIP" ? 24 * 30 : 24;
+  state.user.unlocks[key] = Date.now() + hours * 3600 * 1000;
+  saveState();
+  closeModal("payModal");
+  renderMovies();
+  showToast("Эрх идэвхжлээ! Одоо үзэж болно.");
+}
+
+function openProfileModal() {
+  const u = state.user;
+  document.getElementById("profileInfoBox").innerHTML = `
+    <div><strong>ID:</strong> ${u.id} | <strong>Төлөв:</strong> ${u.locked ? '<span style="color:#ef4444">ТҮГЖИГДСЭН</span>' : '<span style="color:#10b981">ИДЭВХТЭЙ</span>'}</div>
+    <div style="margin-top:4px;"><strong>Бүртгэгдсэн IP хаягууд:</strong> ${u.ips.join(", ")}</div>
+  `;
+  document.getElementById("profNameInput").value = u.name;
+  document.getElementById("profPhoneInput").value = u.phone;
+  document.getElementById("myOrdersList").innerHTML = state.orders.length
+    ? state.orders.map(o => `<div style="padding:6px 0; border-bottom:1px solid var(--border);">${o.movieTitle} — ${o.amount.toLocaleString()}₮ — <b>${o.status}</b></div>`).join("")
+    : `<div style="color:var(--muted);">Захиалгын түүх хоосон байна.</div>`;
+  openModal("profileModal");
+}
+
+function saveProfile() {
+  state.user.name = document.getElementById("profNameInput").value.trim() || state.user.name;
+  state.user.phone = document.getElementById("profPhoneInput").value.trim() || state.user.phone;
+  saveState();
+  renderBrand();
+  showToast("Профайл хадгалагдлаа");
+}
+
+function testMultiIpGuard() {
+  const fakeIp = `192.168.${Math.floor(Math.random()*200)}.${Math.floor(Math.random()*250)}`;
+  state.user.ips.push(fakeIp);
+  if (state.user.ips.length >= 3) {
+    state.user.locked = true;
+    saveState();
+    renderBrand();
+    openProfileModal();
+    showToast("3+ өөр IP илэрсэн тул бүртгэл автоматаар түгжигдлээ!", true);
+  } else {
+    saveState();
+    openProfileModal();
+    showToast(`Шинэ IP (${fakeIp}) бүртгэгдлээ (${state.user.ips.length}/3)`);
+  }
+}
+
+function openContactModal(mode) {
+  document.getElementById("contactModalTitle").textContent = mode === "request" ? "Киноны хүсэлт илгээх" : "Админтай холбогдох";
+  document.getElementById("reqMsgLabel").textContent = mode === "request" ? "Хүссэн киноны нэр, он, тайлбар" : "Админд илгээх мессеж";
+  openModal("contactModal");
+}
+
+function submitContactRequest() {
+  const who = (document.getElementById("reqUserInput").value || state.user.name).trim();
+  const msg = (document.getElementById("reqMsgInput").value || "").trim();
+  if (!msg) { showToast("Мэдээллээ бичнэ үү!", true); return; }
+  state.requests.unshift({ who, msg, time: new Date().toLocaleTimeString() });
+  document.getElementById("reqMsgInput").value = "";
+  saveState();
+  closeModal("contactModal");
+  showToast("Хүсэлт илгээгдлээ!");
+}
+
+/* Secret Admin Access */
+function handleLogoTap() {
+  logoTapCount++;
+  clearTimeout(logoTapTimer);
+  if (logoTapCount >= 5) {
+    logoTapCount = 0;
+    openModal("adminPinModal");
+    return;
+  }
+  logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 1400);
+}
+
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "a") {
+    e.preventDefault();
+    openModal("adminPinModal");
+  }
+});
+
+if (window.location.hash === "#admin") {
+  setTimeout(() => openModal("adminPinModal"), 200);
+}
+
+function verifyAdminPin() {
+  const val = document.getElementById("adminPinInput").value;
+  if (val === ADMIN_PIN) {
+    document.getElementById("adminPinInput").value = "";
+    closeModal("adminPinModal");
+    openAdminPanel();
+  } else {
+    showToast("Админ нууц код буруу байна!", true);
+  }
+}
+
+function openAdminPanel() {
+  document.getElementById("admBrandName").value = state.brandName;
+  document.getElementById("admTgInput").value = state.telegram;
+  renderAdminOrders();
+  renderAdminMovies();
+  renderSecurityTab();
+  openModal("adminModal");
+}
+
+function switchAdminTab(tabId, btn) {
+  document.querySelectorAll(".admin-tab").forEach(d => d.style.display = "none");
+  document.getElementById(tabId).style.display = "block";
+  document.querySelectorAll(".tabs .tab-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+}
+
+function renderAdminOrders() {
+  const wrap = document.getElementById("adminOrdersTableWrap");
+  if (!state.orders.length) {
+    wrap.innerHTML = `<p style="color:var(--muted);">Одоогоор хүлээгдэж буй төлбөрийн захиалга алга.</p>`;
+    return;
+  }
+  wrap.innerHTML = `<table><thead><tr><th>Захиалга</th><th>Кино</th><th>Утга</th><th>Төлөв</th><th>Үйлдэл</th></tr></thead><tbody>` +
+    state.orders.map((o, idx) => `
+      <tr>
+        <td>${o.id}<br><span style="color:var(--muted)">${o.sender}</span></td>
+        <td>${o.movieTitle} (${o.amount.toLocaleString()}₮)</td>
+        <td>${o.memo}</td>
+        <td>${o.status}</td>
+        <td>
+          <button class="btn btn-ok" style="padding:5px 9px; font-size:11px;" onclick="approveOrder(${idx})">✓ Эрх нээх</button>
+          <button class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="refundOrder(${idx})">Буцаалт</button>
+        </td>
+      </tr>
+    `).join("") + `</tbody></table>`;
+}
+
+function approveOrder(idx) {
+  const o = state.orders[idx];
+  o.status = "ЭРХ НЭЭГДСЭН";
+  const key = o.cat === "VIP" ? "VIP" : o.movieId;
+  state.user.unlocks[key] = Date.now() + (o.cat === "VIP" ? 24 * 30 : 24) * 3600 * 1000;
+  saveState();
+  renderAdminOrders();
+  renderMovies();
+  showToast(`${o.movieTitle} эрх нээгдлээ!`);
+}
+
+function refundOrder(idx) {
+  state.orders[idx].status = "БУЦААЛТ ХИЙГДСЭН";
+  saveState();
+  renderAdminOrders();
+  showToast("Буцаалтын төлөв шинэчлэгдлээ.");
+}
+
+function addMovieFromAdmin() {
+  const title = document.getElementById("newMovTitle").value.trim();
+  if (!title) { showToast("Киноны нэр оруулна уу!", true); return; }
+  const cat = document.getElementById("newMovCat").value;
+  const price = cat === "FREE" ? 0 : cat === "RENT24" ? 3500 : 9900;
+  state.movies.unshift({
+    id: "m_" + Date.now(),
+    title,
+    cat,
+    price,
+    year: "2026",
+    desc: document.getElementById("newMovDesc").value.trim() || "Шинэ кино",
+    url: document.getElementById("newMovUrl").value.trim()
+  });
+  document.getElementById("newMovTitle").value = "";
+  document.getElementById("newMovUrl").value = "";
+  document.getElementById("newMovDesc").value = "";
+  saveState();
+  renderMovies();
+  renderAdminMovies();
+  showToast("Шинэ кино нэмэгдлээ!");
+}
+
+function renderAdminMovies() {
+  document.getElementById("adminMovieList").innerHTML = state.movies.map(m => `
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px; border-bottom:1px solid var(--border); font-size:12px;">
+      <span><strong>${m.title}</strong> (${m.cat})</span>
+      <button class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="deleteMovie('${m.id}')">Устгах</button>
+    </div>
+  `).join("");
+}
+
+function deleteMovie(id) {
+  state.movies = state.movies.filter(m => m.id !== id);
+  saveState();
+  renderMovies();
+  renderAdminMovies();
+}
+
+function handleFileUpload(e, kind) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (kind === "logo") state.logoUrl = reader.result;
+    if (kind === "cover") state.coverUrl = reader.result;
+    saveState();
+    renderBrand();
+    showToast(kind === "logo" ? "Лого шинэчлэгдлээ!" : "Cover зураг шинэчлэгдлээ!");
+  };
+  reader.readAsDataURL(file);
+}
+
+function saveBrandSettings() {
+  state.brandName = document.getElementById("admBrandName").value.trim() || "BANO PRIME KINO";
+  state.telegram = document.getElementById("admTgInput").value.trim() || "@bano_prime_admin";
+  saveState();
+  renderBrand();
+  showToast("Брэнд болон Telegram хаяг хадгалагдлаа!");
+}
+
+function renderSecurityTab() {
+  document.getElementById("ipLogBox").innerHTML = `
+    <div><strong>Хэрэглэгч:</strong> ${state.user.name} (${state.user.id})</div>
+    <div><strong>Бүртгэгдсэн IP:</strong> ${state.user.ips.join(" , ")}</div>
+    <div><strong>Түгжээний төлөв:</strong> ${state.user.locked ? "ТҮГЖИГДСЭН (3+ IP)" : "Хэвийн"}</div>
+  `;
+  document.getElementById("requestsBox").innerHTML = state.requests.length
+    ? state.requests.map(r => `<div style="padding:6px 0; border-bottom:1px solid var(--border);"><b>${r.who}</b> (${r.time}): ${r.msg}</div>`).join("")
+    : `<div style="color:var(--muted);">Хүсэлт ирээгүй байна.</div>`;
+}
+
+function unlockUserAccount() {
+  state.user.locked = false;
+  state.user.ips = [state.user.ips[state.user.ips.length - 1] || "103.26.228.14"];
+  saveState();
+  renderBrand();
+  renderSecurityTab();
+  showToast("Бүртгэлийн түгжээ тайлагдлаа!");
+}
+
+function downloadIndexHtml() {
+  const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+  const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "index.html";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  showToast("index.html файл татагдлаа!");
+}
+
+/* Soft Ambient Cinema Sound */
+function toggleAmbient(forceState) {
+  const next = typeof forceState === "boolean" ? forceState : !ambientOn;
+  if (next && !ambientOn) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    ambientGain = audioCtx.createGain();
+    ambientGain.gain.value = (Number(document.getElementById("ambientVol").value) / 100) * 0.12;
+    ambientGain.connect(audioCtx.destination);
+    const notes = [196.0, 246.94, 293.66, 392.0];
+    let idx = 0;
+    ambientInterval = setInterval(() => {
+      if (!audioCtx || !ambientGain) return;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = notes[idx % notes.length];
+      idx++;
+      g.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.4, audioCtx.currentTime + 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + 2.8);
+      osc.connect(g); g.connect(ambientGain);
+      osc.start(); osc.stop(audioCtx.currentTime + 2.9);
+    }, 1800);
+    ambientOn = true;
+    document.getElementById("ambientToggleBtn").textContent = "🎵 Ая: Явж байна";
+  } else if (!next && ambientOn) {
+    clearInterval(ambientInterval);
+    ambientOn = false;
+    document.getElementById("ambientToggleBtn").textContent = "🎵 Ая: Унтраалттай";
+  }
+}
+
+function setAmbientVolume(val) {
+  document.getElementById("ambientVolLabel").textContent = `${val}%`;
+  if (ambientGain && audioCtx) {
+    ambientGain.gain.setTargetAtTime((Number(val) / 100) * 0.12, audioCtx.currentTime, 0.08);
+  }
+}
+
+document.getElementById("heroWatchBtn").onclick = () => {
+  if (state.movies[0]) onMovieClick(state.movies[0].id);
+};
+
+fetch("https://api.ipify.org?format=json")
+  .then(r => r.json())
+  .then(d => {
+    if (d && d.ip) {
+      document.getElementById("ipChip").textContent = `IP: ${d.ip}`;
+      if (!state.user.ips.includes(d.ip)) {
+        state.user.ips.push(d.ip);
+        if (state.user.ips.length >= 3) state.user.locked = true;
+        saveState();
+      }
+      renderBrand();
+    }
+  })
+  .catch(() => {
+    document.getElementById("ipChip").textContent = `IP: ${state.user.ips[state.user.ips.length - 1]}`;
+  });
+
+renderBrand();
+renderMovies();
+</script>
+</body>
+</html>
